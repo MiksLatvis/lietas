@@ -7,7 +7,7 @@ const LS_IMAGES = 'lietas.images.v1';   // Wikipedia attēlu kešs
 const WIKI_API = 'https://en.wikipedia.org/w/api.php';
 const DAY = 86400000;
 const YEAR = 365.2425 * DAY;
-const LANE_H = 34;
+const LANE_H = 44;
 
 /* ---------- Stāvoklis ---------- */
 let items = [];
@@ -184,9 +184,10 @@ function render() {
       return el('button', {
         class: 'bar' + (it.end ? '' : ' ongoing') + (img ? ' has-img' : ''),
         style: { left: left + 'px', width: w + 'px', top: lane * LANE_H + 4 + 'px', '--hue': hue },
-        title: `${it.name}\n${fmtDate(it.start)} – ${fmtDate(it.end)} (${duration(it.start, it.end)})`,
+        title: `${it.name}${it.note ? '\n' + it.note : ''}\n${fmtDate(it.start)} – ${fmtDate(it.end)} (${duration(it.start, it.end)})`,
         onclick: () => showDetail(it.index),
-      }, el('span', { class: 'inner' }, img ? el('img', { src: img, alt: '', loading: 'lazy' }) : null, el('span', {}, it.name)));
+      }, el('span', { class: 'inner' }, img ? el('img', { src: img, alt: '', loading: 'lazy' }) : null,
+        el('span', { class: 'text' }, el('span', { class: 'name' }, it.name), it.note ? el('small', { class: 'note' }, it.note) : null)));
     });
     rows.push(el('div', { class: 'row' },
       el('div', { class: 'label', style: { '--hue': hue } }, cat),
