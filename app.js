@@ -4,6 +4,7 @@
 const DATA_URL = 'data.json';
 const LS_ITEMS = 'lietas.items';        // lokālās (vēl nepublicētās) izmaiņas
 const LS_IMAGES = 'lietas.images.v1';   // Wikipedia attēlu kešs
+const LS_EDIT = 'lietas.editMode';      // vai rādīt labošanas pogas
 const WIKI_API = 'https://en.wikipedia.org/w/api.php';
 const DAY = 86400000;
 const YEAR = 365.2425 * DAY;
@@ -222,10 +223,18 @@ function showDetail(index) {
     it.wiki ? el('p', { class: 'credit' },
       el('a', { href: 'https://en.wikipedia.org/wiki/' + encodeURIComponent(it.wiki.replace(/ /g, '_')), target: '_blank', rel: 'noopener' }, `Wikipedia: ${it.wiki} ↗`),
       img && !it.image ? el('small', {}, ' Attēls no Wikimedia Commons (brīva licence).') : null) : null,
-    el('div', { class: 'actions' }, el('button', { class: 'primary', onclick: () => openEditor(index) }, 'Labot')),
+    el('div', { class: 'actions edit-only' }, el('button', { class: 'primary', onclick: () => openEditor(index) }, 'Labot')),
   ].filter(Boolean));
   panel.hidden = false;
 }
+function toast(text) {
+  const t = $('#toast');
+  t.textContent = text;
+  t.hidden = false;
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => (t.hidden = true), 1800);
+}
+
 function hideDetail() { $('#detail').hidden = true; }
 
 /* ---------- Ievades forma ---------- */
@@ -283,6 +292,22 @@ async function wikiSearch() {
 
 /* ---------- Notikumi ---------- */
 document.addEventListener('DOMContentLoaded', () => {
+  // Labošanas režīms: 3 klikšķi uz virsraksta to ieslēdz/izslēdz (atceras šajā pārlūkā)
+  const setEditMode = (on) => {
+    document.body.classList.toggle('edit-mode', on);
+    if (on) localStorage.setItem(LS_EDIT, '1'); else localStorage.removeItem(LS_EDIT);
+  };
+  setEditMode(!!localStorage.getItem(LS_EDIT));
+  let clicks = 0, clickTimer;
+  $('#title').addEventListener('click', () => {
+    clearTimeout(clickTimer);
+    clickTimer = setTimeout(() => (clicks = 0), 600);
+    if (++clicks < 3) return;
+    clicks = 0;
+    const on = !document.body.classList.contains('edit-mode');
+    setEditMode(on);
+    toast(on ? 'Labošanas režīms ieslēgts' : 'Labošanas režīms izslēgts');
+  });
   $('#search').addEventListener('input', render);
   $('#onlyActive').addEventListener('change', render);
   $('#zoom').addEventListener('input', render);
