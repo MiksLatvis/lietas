@@ -22,6 +22,7 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+body:not(.edit-mode) .edit-only { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
 button, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 6px 12px; }
@@ -33,7 +34,7 @@ button.ghost { background: transparent; }
 
 /* Augšējā josla */
 .topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 18px; background: var(--panel); border-bottom: 1px solid var(--line); }
-.topbar h1 { font-size: 18px; margin: 0 8px 0 0; letter-spacing: .2px; }
+.topbar h1 { user-select: none; -webkit-user-select: none; cursor: default;  font-size: 18px; margin: 0 8px 0 0; letter-spacing: .2px; }
 .topbar input[type=search] { padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); min-width: 200px; }
 .toggle { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
 
@@ -58,13 +59,15 @@ button.ghost { background: transparent; }
 .axis { position: relative; height: 34px; flex: none; }
 .year { position: absolute; top: 0; bottom: 0; padding: 8px 6px; font-size: 12px; color: var(--muted); border-left: 1px solid var(--line); }
 
-.bar { position: absolute; height: 28px; display: flex; align-items: center; padding: 0 8px; overflow: clip; white-space: nowrap; text-align: left; font-size: 12.5px;
+.bar { position: absolute; height: 38px; display: flex; align-items: center; padding: 0 8px; overflow: clip; white-space: nowrap; text-align: left; font-size: 12.5px;
   background: hsl(var(--hue) 70% var(--bar-l)); border: 1px solid hsl(var(--hue) 50% var(--bar-border-l)); border-radius: 7px; transition: transform .1s, box-shadow .1s; }
 .bar .inner { position: sticky; left: calc(var(--label-w) + 6px); display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
-.bar .inner span { overflow: hidden; text-overflow: ellipsis; }
+.bar .text { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.bar .text > * { overflow: hidden; text-overflow: ellipsis; }
+.bar .note { font-size: 11px; opacity: .7; }
 .bar:hover { z-index: 1; box-shadow: 0 3px 10px rgb(0 0 0 / .18); transform: translateY(-1px); border-color: hsl(var(--hue) 60% 40%); }
 .bar.has-img { padding-left: 2px; }
-.bar img { width: 24px; height: 24px; border-radius: 5px; object-fit: cover; flex: none; background: #fff; }
+.bar img { width: 32px; height: 32px; border-radius: 5px; object-fit: cover; flex: none; background: #fff; }
 .bar.ongoing { border-right-width: 0; border-top-right-radius: 0; border-bottom-right-radius: 0;
   background: linear-gradient(to right, hsl(var(--hue) 70% var(--bar-l)) calc(100% - 24px), transparent); }
 
@@ -102,3 +105,6 @@ dialog .row > button { flex: none; }
 .wiki-hit { display: flex; gap: 10px; align-items: center; text-align: left; padding: 6px; }
 .wiki-hit img, .wiki-hit .noimg { width: 44px; height: 44px; object-fit: cover; border-radius: 6px; flex: none; display: grid; place-items: center; background: var(--bg); }
 .wiki-hit small { color: var(--muted); }
+
+.toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 20; padding: 10px 18px; border-radius: 999px;
+  background: var(--text); color: var(--bg); box-shadow: 0 6px 20px rgb(0 0 0 / .25); font-size: 13px; }

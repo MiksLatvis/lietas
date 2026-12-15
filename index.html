@@ -9,15 +9,15 @@
 </head>
 <body>
   <header class="topbar">
-    <h1>Manas lietas</h1>
+    <h1 id="title">Manas lietas</h1>
     <input id="search" type="search" placeholder="Meklēt…" aria-label="Meklēt">
     <label class="toggle"><input id="onlyActive" type="checkbox"> Tikai pašlaik lietotās</label>
     <label class="toggle">Mērogs <input id="zoom" type="range" min="40" max="400" step="10" value="110"></label>
     <span class="spacer"></span>
-    <button id="addBtn" class="primary">+ Pievienot</button>
+    <button id="addBtn" class="primary edit-only">+ Pievienot</button>
   </header>
 
-  <div id="banner" class="banner" hidden>
+  <div id="banner" class="banner edit-only" hidden>
     Ir izmaiņas, kas saglabātas tikai šajā pārlūkā.
     <button id="exportBtn">Lejupielādēt data.json</button>
     <button id="copyBtn">Kopēt JSON</button>
@@ -60,5 +60,6 @@
       </div>
     </form>
   </dialog>
+  <div id="toast" class="toast" hidden></div>
 </body>
 </html>
