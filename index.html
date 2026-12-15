@@ -1,12 +1,64 @@
 <!DOCTYPE html>
-<html>
+<html lang="lv">
 <head>
-       <meta charset="utf-8">
-       <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
-       <script type="text/javascript" src="main.js"></script>
-       <link rel="stylesheet" href="style.css" type="text/css" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Manas lietas</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
 </head>
 <body>
-       <div id="timeline"></div> 
+  <header class="topbar">
+    <h1>Manas lietas</h1>
+    <input id="search" type="search" placeholder="Meklēt…" aria-label="Meklēt">
+    <label class="toggle"><input id="onlyActive" type="checkbox"> Tikai pašlaik lietotās</label>
+    <label class="toggle">Mērogs <input id="zoom" type="range" min="40" max="400" step="10" value="110"></label>
+    <span class="spacer"></span>
+    <button id="addBtn" class="primary">+ Pievienot</button>
+  </header>
+
+  <div id="banner" class="banner" hidden>
+    Ir izmaiņas, kas saglabātas tikai šajā pārlūkā.
+    <button id="exportBtn">Lejupielādēt data.json</button>
+    <button id="copyBtn">Kopēt JSON</button>
+    <button id="resetBtn" class="ghost">Atmest izmaiņas</button>
+  </div>
+
+  <nav id="chips" class="chips" aria-label="Kategorijas"></nav>
+
+  <main id="timeline" class="timeline"></main>
+
+  <aside id="detail" class="detail" hidden></aside>
+
+  <dialog id="editor">
+    <form id="editorForm" method="dialog">
+      <h2 id="editorTitle">Jauna lieta</h2>
+      <label>Kategorija
+        <input name="category" list="categoryList" required>
+        <datalist id="categoryList"></datalist>
+      </label>
+      <label>Nosaukums <input name="name" required></label>
+      <div class="row">
+        <label>Sākums <input name="start" type="date" required></label>
+        <label>Beigas <input name="end" type="date"></label>
+      </div>
+      <label class="toggle"><input name="ongoing" type="checkbox"> Joprojām lietoju</label>
+      <label>Piezīme <textarea name="note" rows="2"></textarea></label>
+      <label>Wikipedia raksts (attēlam)
+        <span class="row">
+          <input name="wiki" placeholder="piem. Fujifilm X-T4">
+          <button type="button" id="wikiSearchBtn">Meklēt</button>
+        </span>
+      </label>
+      <div id="wikiResults" class="wiki-results"></div>
+      <label>Vai attēla saite (URL) <input name="image" type="url" placeholder="https://…"></label>
+      <div class="actions">
+        <button type="button" id="deleteBtn" class="danger">Dzēst</button>
+        <span class="spacer"></span>
+        <button value="cancel" formnovalidate>Atcelt</button>
+        <button value="save" class="primary">Saglabāt</button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>
