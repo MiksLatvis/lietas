@@ -38,11 +38,11 @@
         <datalist id="categoryList"></datalist>
       </label>
       <label>Nosaukums <input name="name" required></label>
-      <div class="row">
-        <label>Sākums <input name="start" type="date" required></label>
-        <label>Beigas <input name="end" type="date"></label>
-      </div>
-      <label class="toggle"><input name="ongoing" type="checkbox"> Joprojām lietoju</label>
+      <fieldset class="eras-box">
+        <legend>Lietošanas laiks <small>(tukšas beigas = joprojām lietoju)</small></legend>
+        <div id="eras"></div>
+        <button type="button" id="addEraBtn" class="ghost">+ Jauna ēra <small>(piem. pārvests uz citu valsti, atdots citam)</small></button>
+      </fieldset>
       <label>Piezīme <textarea name="note" rows="2"></textarea></label>
       <label>Wikipedia raksts (attēlam)
         <span class="row">
