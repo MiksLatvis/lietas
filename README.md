@@ -12,6 +12,13 @@ Preview: https://mikslatvis.github.io/lietas/
   - `wiki` (neobligāts) – angļu Wikipedia raksta nosaukums; no tā tiek paņemts **brīvi licencēts** attēls (Wikimedia Commons).
   - `image` (neobligāts) – sava attēla URL, ja Wikipedia nav piemērota attēla.
   - `note` (neobligāts) – piezīme.
+- **Ēras** – ja viena un tā pati lieta mainījusi vietu vai lietotāju (piem. motocikls pārvests no Kambodžas uz Latviju), tā joprojām ir viena lieta ar vairākiem posmiem:
+  ```json
+  {"category":"Ģimenes transporta līdzeklis","name":"Honda SuperCub","eras":[
+    {"start":"2012-08-27","end":"2015-06-15","note":"Kambodžā"},
+    {"start":"2015-06-15","end":null,"note":"Dzīvo Latvijā"}],"wiki":"Honda Super Cub"}
+  ```
+  Laika līnijā tā ir viena josla, kas sadalīta posmos. Formā ēras pievieno ar **+ Jauna ēra**.
 - **`app.js`** – laika līnija bez ārējām bibliotēkām (agrāk Google Charts Timeline).
 - **`style.css`** – izskats (ir arī tumšais režīms).
 

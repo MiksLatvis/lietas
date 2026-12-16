@@ -50,11 +50,11 @@ function duration(a, b) {
 async function load() {
   const local = localStorage.getItem(LS_ITEMS);
   if (local) {
-    items = JSON.parse(local);
+    items = JSON.parse(local).map(normalize);
     $('#banner').hidden = false;
   } else {
     const res = await fetch(DATA_URL, { cache: 'no-cache' });
-    items = (await res.json()).items;
+    items = (await res.json()).items.map(normalize);
   }
   render();
   loadImages();
@@ -65,8 +65,30 @@ function persist() {
   $('#banner').hidden = false;
 }
 
+// Lietai var būt vairākas ēras (piem. Kambodžā → Latvijā). Atmiņā start/end vienmēr
+// ir visas lietas sākums un beigas, bet eras – posmu saraksts (tikai ja to ir vairāk par 1).
+function normalize(it) {
+  const out = { ...it };
+  if (Array.isArray(it.eras) && it.eras.length) {
+    out.eras = it.eras.map((e) => ({ start: e.start, end: e.end || null, ...(e.note ? { note: e.note } : {}) }))
+      .sort((a, b) => a.start.localeCompare(b.start));
+    out.start = out.eras[0].start;
+    out.end = out.eras[out.eras.length - 1].end;
+    if (out.eras.length === 1) {
+      if (!out.note && out.eras[0].note) out.note = out.eras[0].note;
+      delete out.eras;
+    }
+  } else delete out.eras;
+  return out;
+}
+
+const erasOf = (it) => it.eras || [{ start: it.start, end: it.end }];
+
 function cleanItem(it) {
-  const out = { category: it.category, name: it.name, start: it.start, end: it.end || null };
+  it = normalize(it);
+  const out = { category: it.category, name: it.name };
+  if (it.eras) out.eras = it.eras;
+  else Object.assign(out, { start: it.start, end: it.end || null });
   for (const k of ['note', 'wiki', 'image']) if (it[k]) out[k] = it[k];
   return out;
 }
@@ -124,7 +146,7 @@ function visibleItems() {
     .map((it, index) => ({ ...it, index }))
     .filter((it) => !hiddenCats.has(it.category))
     .filter((it) => !onlyActive || !it.end)
-    .filter((it) => !q || `${it.name} ${it.category} ${it.note || ''}`.toLowerCase().includes(q));
+    .filter((it) => !q || `${it.name} ${it.category} ${it.note || ''} ${erasOf(it).map((e) => e.note || '').join(' ')}`.toLowerCase().includes(q));
 }
 
 function categories() {
@@ -182,12 +204,22 @@ function render() {
       if (lane === -1) lane = laneEnds.length;
       laneEnds[lane] = left + w + 2;
       const img = imageFor(it);
+      const multi = !!it.eras;
+      const segs = multi ? it.eras.map((era, i) => {
+        const sl = x(parseDate(era.start)) - left;
+        const sw = Math.max(x(parseDate(era.end) || today()) - left - sl, 4);
+        return el('span', {
+          class: 'seg' + (era.end ? '' : ' ongoing') + (i === 0 ? ' first' : ''),
+          style: { left: sl + 'px', width: sw + 'px' },
+        }, era.note ? el('small', { class: 'seg-note' }, era.note) : null);
+      }) : null;
+      const eraText = multi ? '\n' + it.eras.map((e) => `• ${fmtDate(e.start)} – ${fmtDate(e.end)}${e.note ? ': ' + e.note : ''}`).join('\n') : '';
       return el('button', {
-        class: 'bar' + (it.end ? '' : ' ongoing') + (img ? ' has-img' : ''),
+        class: 'bar' + (it.end ? '' : ' ongoing') + (img ? ' has-img' : '') + (multi ? ' multi' : ''),
         style: { left: left + 'px', width: w + 'px', top: lane * LANE_H + 4 + 'px', '--hue': hue },
-        title: `${it.name}${it.note ? '\n' + it.note : ''}\n${fmtDate(it.start)} – ${fmtDate(it.end)} (${duration(it.start, it.end)})`,
+        title: `${it.name}${it.note ? '\n' + it.note : ''}\n${fmtDate(it.start)} – ${fmtDate(it.end)} (${duration(it.start, it.end)})${eraText}`,
         onclick: () => showDetail(it.index),
-      }, el('span', { class: 'inner' }, img ? el('img', { src: img, alt: '', loading: 'lazy' }) : null,
+      }, segs, el('span', { class: 'inner' }, img ? el('img', { src: img, alt: '', loading: 'lazy' }) : null,
         el('span', { class: 'text' }, el('span', { class: 'name' }, it.name), it.note ? el('small', { class: 'note' }, it.note) : null)));
     });
     rows.push(el('div', { class: 'row' },
@@ -220,6 +252,9 @@ function showDetail(index) {
     el('h2', {}, it.name),
     el('p', { class: 'dates' }, `${fmtDate(it.start)} – ${fmtDate(it.end)}`, el('br'), duration(it.start, it.end)),
     it.note ? el('p', { class: 'note' }, it.note) : null,
+    it.eras ? el('ol', { class: 'eras' }, it.eras.map((e) => el('li', {},
+      el('b', {}, `${fmtDate(e.start)} – ${fmtDate(e.end)}`), ` (${duration(e.start, e.end)})`,
+      e.note ? el('div', {}, e.note) : null))) : null,
     it.wiki ? el('p', { class: 'credit' },
       el('a', { href: 'https://en.wikipedia.org/wiki/' + encodeURIComponent(it.wiki.replace(/ /g, '_')), target: '_blank', rel: 'noopener' }, `Wikipedia: ${it.wiki} ↗`),
       img && !it.image ? el('small', {}, ' Attēls no Wikimedia Commons (brīva licence).') : null) : null,
@@ -243,23 +278,57 @@ function openEditor(index = null) {
   const f = $('#editorForm');
   f.reset();
   $('#wikiResults').replaceChildren();
-  const it = index == null ? { start: new Date().toISOString().slice(0, 10) } : items[index];
+  const it = index == null ? { start: new Date().toISOString().slice(0, 10), end: null } : items[index];
   $('#editorTitle').textContent = index == null ? 'Jauna lieta' : 'Labot lietu';
-  for (const k of ['category', 'name', 'start', 'end', 'note', 'wiki', 'image']) f.elements[k].value = it[k] || '';
-  f.elements.ongoing.checked = index == null || !it.end;
-  f.elements.end.disabled = f.elements.ongoing.checked;
+  for (const k of ['category', 'name', 'note', 'wiki', 'image']) f.elements[k].value = it[k] || '';
+  $('#eras').replaceChildren();
+  for (const era of erasOf(it)) addEraRow(era);
   $('#deleteBtn').hidden = index == null;
   $('#editor').showModal();
 }
 
+function addEraRow(era = {}) {
+  const box = $('#eras');
+  const prev = box.lastElementChild;
+  if (!era.start && prev) {
+    // Jaunā ēra sākas tur, kur beidzas iepriekšējā (vai šodien, ja tā vēl turpinās)
+    const prevEnd = prev.querySelector('[data-k=end]');
+    if (!prevEnd.value) prevEnd.value = new Date().toISOString().slice(0, 10);
+    era = { start: prevEnd.value };
+  }
+  const row = el('div', { class: 'era-row' },
+    el('label', {}, 'Sākums', el('input', { type: 'date', 'data-k': 'start', value: era.start || '' })),
+    el('label', {}, 'Beigas', el('input', { type: 'date', 'data-k': 'end', value: era.end || '', title: 'Tukšs = joprojām lietoju' })),
+    el('label', { class: 'era-note' }, 'Kur / kā', el('input', { 'data-k': 'note', value: era.note || '', placeholder: 'piem. Kambodžā' })),
+    el('button', { type: 'button', class: 'era-del', title: 'Noņemt ēru', onclick: () => { row.remove(); updateEraRows(); } }, '×'),
+  );
+  box.append(row);
+  updateEraRows();
+}
+
+function updateEraRows() {
+  const box = $('#eras');
+  box.classList.toggle('multi', box.children.length > 1);
+}
+
+function readEras() {
+  return [...$('#eras').children].map((row) => {
+    const v = (k) => row.querySelector(`[data-k=${k}]`).value.trim();
+    return { start: v('start'), end: v('end') || null, note: v('note') };
+  }).filter((e) => e.start || e.end);
+}
+
 function saveEditor() {
   const f = $('#editorForm').elements;
-  const it = cleanItem({
-    category: f.category.value.trim(), name: f.name.value.trim(), start: f.start.value,
-    end: f.ongoing.checked ? null : f.end.value || null,
+  const eras = readEras().sort((a, b) => a.start.localeCompare(b.start));
+  if (!eras.length || eras.some((e) => !e.start)) { alert('Katrai ērai vajag sākuma datumu.'); return false; }
+  if (eras.some((e) => e.end && e.end < e.start)) { alert('Beigu datums ir pirms sākuma.'); return false; }
+  if (eras.some((e, i) => i && eras[i - 1].end && e.start < eras[i - 1].end)) { alert('Ēras pārklājas – nākamā ēra nevar sākties pirms iepriekšējās beigām.'); return false; }
+  if (eras.slice(0, -1).some((e) => !e.end)) { alert('Tikai pēdējā ēra var būt bez beigu datuma (joprojām lietoju).'); return false; }
+  const it = normalize(cleanItem({
+    category: f.category.value.trim(), name: f.name.value.trim(), eras,
     note: f.note.value.trim(), wiki: f.wiki.value.trim(), image: f.image.value.trim(),
-  });
-  if (it.end && it.end < it.start) { alert('Beigu datums ir pirms sākuma.'); return false; }
+  }));
   if (editingIndex == null) items.push(it); else items[editingIndex] = it;
   persist();
   render();
@@ -313,11 +382,10 @@ document.addEventListener('DOMContentLoaded', () => {
   $('#zoom').addEventListener('input', render);
   $('#addBtn').addEventListener('click', () => openEditor());
   $('#wikiSearchBtn').addEventListener('click', wikiSearch);
-  $('#editorForm').elements.ongoing.addEventListener('change', (e) => {
-    $('#editorForm').elements.end.disabled = e.target.checked;
-  });
-  $('#editor').addEventListener('close', () => {
-    if ($('#editor').returnValue === 'save') saveEditor();
+  $('#addEraBtn').addEventListener('click', () => addEraRow());
+  $('#editorForm').addEventListener('submit', (e) => {
+    // Ja dati nav derīgi, logs paliek atvērts
+    if (e.submitter?.value === 'save' && !saveEditor()) e.preventDefault();
   });
   $('#deleteBtn').addEventListener('click', () => {
     if (!confirm('Dzēst šo lietu?')) return;
